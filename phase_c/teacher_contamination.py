@@ -71,8 +71,8 @@ def mmseqs_best(query_fa, target_fa, work_dir, threads):
     tmp = os.path.join(work_dir, "tmp")
     cmd = ["mmseqs", "easy-search", query_fa, target_fa, out, tmp,
            "-s", "7.5", "--max-seqs", "300", "--threads", str(threads),
-           "--format-output", "query,target,pident,alnlen,qcovs"]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+           "--format-output", "query,target,pident,alnlen,qcov"]
+    subprocess.run(cmd, check=True)
     hits = {}
     with open(out) as fh:
         for row in csv.reader(fh, delimiter="\t"):
