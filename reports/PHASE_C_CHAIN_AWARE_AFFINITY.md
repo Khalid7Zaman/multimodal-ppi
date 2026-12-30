@@ -125,3 +125,46 @@ From `~/Projects/multimodal-ppi` on the cluster, on a compute node rather than t
 ```
 srun --partition=cpu01_96_short --cpus-per-task=2 --mem=8G --time=00:30:00 --pty python phase_c/build_affinity_chains.py
 ```
+
+## The MM/GBSA calibration set carried the same fault
+
+A 200-complex calibration set already existed, `mmgbsa_calibration_set.csv`, with its measured
+values held separately in `mmgbsa_calibration_answers.csv` and keyed by `pair_id`. Keeping the
+values apart is the right design, since the set can be handed to the simulation collaborator
+without the answers. But the set itself was written in the welded format, one sequence per side,
+so 81 of its 200 complexes understated the chains their measured value covers, 66 of them
+antibody-antigen.
+
+`phase_c/build_calibration_chainaware.py` rewrites the same 200 complexes chain by chain. Each one
+is matched to the chain-aware table by its own sequences rather than by its PDB code, because two
+codes occur twice with different measured values; the match is unique for all 200, and the script
+stops without writing anything if that ever ceases to hold, so the identifiers cannot drift. Every
+`pair_id` is preserved in its original order, so nothing already discussed with the group is
+invalidated.
+
+Result: 200 complexes, 506 chains. Chains per complex 2 (119), 3 (60), 4 (19), 6 (2). Types: 132
+other, 66 antibody-antigen, 2 TCR-pMHC. Roles: 313 protein, 74 antigen, 62 heavy, 54 light, 3
+antibody chains whose heavy or light identity the sequence test could not separate. Splits: 178
+training, 22 validation, no test rows. Total residues per complex: median 396, smallest 92, largest
+1,727.
+
+Outputs, beside the originals, which were not modified: `mmgbsa_calibration_set_chainaware.csv` and
+`mmgbsa_calibration_chains_long.csv`. Neither contains a measured affinity value, by design.
+
+**Why the calibration set holds no test complexes.** A calibration set is discussed openly with
+collaborators and its measured values are compared against the simulated ones, so a test complex
+placed in it would stop being a clean test complex. Calibration therefore draws on training and
+validation only.
+
+## Selecting the complexes for the simulation timing test
+
+The collaborator's first step is a timing test on a sample of complexes with the lowest possible
+pairwise sequence similarity. `phase_c/select_calibration_subset.py` chooses that sample from the
+chain-aware calibration set, measured rather than assumed: every chain is clustered with mmseqs2 at
+30% identity, the same threshold as this project's leakage audits, and two complexes count as
+related when they share a chain cluster. The selection takes complexes no two of which share any
+cluster, spreads the quota across the chain-count shapes in proportion to how common each is so the
+test is not made up only of two-chain cases, prefers smaller complexes within a shape, and drops
+complexes above a residue cap while reporting how many were dropped for that reason. It writes
+`mmgbsa_timing_subset.csv` and `mmgbsa_timing_subset_chains.csv`, again with no affinity values; the
+measured values are joined by `pair_id` only after the simulated numbers come back.

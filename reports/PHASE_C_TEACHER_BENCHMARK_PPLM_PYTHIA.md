@@ -61,6 +61,46 @@ values was Pearson +0.897 and Spearman +0.892 pooled, with a per-complex Pearson
 eleven complexes carrying at least ten measured mutations. Predicted and measured ranges match closely,
 -5.35 to +8.21 against -5.04 to +8.81 kcal/mol.
 
+## Contamination check
+
+Because the teacher was fine-tuned on the same public collection our affinity set comes from, the group
+asked for the overlap to be quantified rather than described. Three measurements, run by
+`phase_c/teacher_contamination.py`, answer that.
+
+**Exact overlap by structure.** The teacher's authors publish the structures in each of their five folds,
+3,027 entries. Of our 8,207 measured complexes, 8,204 appear in that list, 100.0% to one decimal in every
+split: 6,482 of 6,485 training rows, 965 of 965 validation rows and 757 of 757 test rows. Only three of
+our complexes were never seen by it. This is why accuracy is reported here with each complex scored only
+by the fold model that did not train on it; the released averaging script would measure memorisation.
+
+**Does the fold split protect the evaluation?** Only partly. For every chain of ours we measured the
+highest sequence identity to chains of complexes in the teacher's other folds, which is the leak a fold
+split is meant to prevent. Among our test chains, 41.9% have a relative at 90% identity or above in
+another fold, median 47.0%; among validation chains 43.9%, median 60.2%; among training chains 57.8%,
+median 93.6%.
+
+**What that does to the measured accuracy.** Restricting the benchmark to complexes with no close
+relative in the teacher's other folds leaves the result intact: Pearson -0.725 on the 99 complexes below
+90% cross-fold identity, -0.815 on the 76 below 70%, and -0.777 on the 68 below 50%, against -0.755 over
+all 500. Accuracy does not fall once the contamination is removed, so the headline figure is supported
+rather than inflated. The qualification is sample size: the cleanest subset holds 68 complexes, so these
+figures agree only within the precision such a sample allows.
+
+**The candidate set, which is what would actually be labelled, is largely unseen.** Of the 44,117 proteins
+used by the de-leaked candidate pairs, 3.9% have a relative at 90% identity or above among the teacher's
+training chains, 2.6% fall in 70 to 90%, 4.4% in 50 to 70%, 14.8% in 30 to 50% and 74.4% below 30%, with
+68.2% showing no detectable similarity at all. The teacher is therefore extrapolating on almost all of the
+candidate set. That is good for novelty, but it also means its accuracy there cannot be assumed to match
+the accuracy measured on complexes that resemble its training data, and is more likely to be lower.
+
+**Limitations of this check.** The authors published fold membership but not their training sequences, so
+that set was reconstructed from our own copy of the same public collection, restricted to the structures
+they list; 859 of their 3,027 fold entries are ones we hold no sequence for and are excluded from the two
+similarity measurements. The overlap count itself is unaffected. Separately, the candidate protein FASTA
+on disk holds 54,544 sequences, of which 10,427 are no longer used by the de-leaked pair set; the bands
+above are computed on the 44,117 that are used, and any future analysis should filter the FASTA the same
+way.
+
 ## What this means
 
 PPLM-Affinity is the first affinity teacher we have tested that is usable. It is accurate enough to rank
@@ -100,6 +140,15 @@ academic use but means its weights stay outside the public repository.
   per-complex Pearson median +0.930 (11 complexes with at least 10 measured mutations). Trained on SKEMPI.
 - Pythia-PPI cost: about 2 s per structure on one GPU, covering every possible single-point mutation.
 - Reference point, first benchmark: the earlier sequence-only teacher scored -0.146 on the same complexes.
+- Contamination, exact overlap: 8,204 of our 8,207 measured complexes are in the teacher's training folds
+  (100.0% of every split); 3 are unseen.
+- Contamination, across the fold boundary: 41.9% of our test chains have a relative at 90% identity or
+  above in another fold (median 47.0%); validation 43.9% (median 60.2%); training 57.8% (median 93.6%).
+- Accuracy on uncontaminated subsets: -0.725 (n 99, below 90%), -0.815 (n 76, below 70%), -0.777 (n 68,
+  below 50%), against -0.755 over all 500. No loss once contamination is removed.
+- Candidate proteins (44,117 used by the de-leaked pairs) against the teacher's training chains: 3.9% at
+  90% identity or above, 2.6% at 70 to 90%, 4.4% at 50 to 70%, 14.8% at 30 to 50%, 74.4% below 30%, and
+  68.2% with no detectable similarity.
 - Decision: PPLM-Affinity adopted for soft preheating labels, not as ground truth; MM/GBSA remains the
   source of trustworthy affinity values; Pythia-PPI not adopted for this block.
 
@@ -125,3 +174,11 @@ Outputs: `candidate_pairs_affinity_pplm_sample.csv`, `teacher_validation_pplm_he
 `teacher_validation_pplm_cheap.csv` and `teacher_validation_pythia_ppi.csv`, all under
 `~/Projects/ppi-data/phase_c/`. The two models' code and weights live under
 `phase_c/teachers/pplm/` and `phase_c/teachers/pythia_ppi/`, both outside git.
+
+The contamination check, on a processor node:
+
+    python phase_c/teacher_contamination.py \
+      --out_dir /home/zaman/Projects/ppi-data/phase_c/contamination --threads 16
+
+Its tables are written to `~/Projects/ppi-data/phase_c/contamination/`: `cross_fold_identity.csv` and
+`candidate_identity_to_teacher.csv`, the latter in the order of the candidate FASTA.
