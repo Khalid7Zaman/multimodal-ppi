@@ -79,3 +79,50 @@ by `antigen_id` through `emb_docking.ids.txt`.
 
 Assign train, validation and test by `split_group`, then join to the chain-aware
 affinity table.
+
+## The train / validation / test assignment
+
+Whole antigen groups are assigned to one side only, so no sequence family appears
+on two sides. Within each of two partner-size buckets (total partner-B length below
+or above 300 residues) the groups are offered largest-first to whichever split is
+furthest below its target share. The procedure is deterministic - no random seed -
+so the split can be reproduced from the table alone. Built by `phase_c/make_splits2.py`.
+
+| split | complexes | share |
+|---|---|---|
+| train | 2,769 | 80.0% |
+| validation | 347 | 10.0% |
+| test | 345 | 10.0% |
+
+Both size buckets (1,805 small, 1,656 large) are divided 80.0 / 10.0 / 10.0.
+
+### Why stratification was added
+
+The first attempt (`make_splits.py`, kept as `docking_splits_v1_unstratified.csv`)
+was clean but not representative: median partner-B length came out 235 in train
+against 411 and 413 in validation and test. The cause was a mix effect, not a
+difference in kind - the lengths are bimodal, roughly 215 residues for two short
+chains and 420 for two full ones, and train happened to take more of the short
+mode. Like-for-like the two agreed all along (single-partner 124/121/122,
+two-partner 417/419/419), but a model trained mainly on small binders and tested
+on large ones would be judged on a shift in the data rather than on what it learnt.
+After stratification the medians are 239 / 239 / 249.
+
+### Verification (`check_splits.py`, `check_discrepancy.py`)
+
+- groups appearing in more than one split: 0
+- complexes without an assignment: 0
+- target medians across train / validation / test: binding -207.65 / -216.93 /
+  -223.81, vdw -45.98 / -44.01 / -43.59, electrostatic -230.62 / -244.19 / -251.42
+
+### Secondary evaluation
+
+The largest antigen family, 866 complexes, sits wholly in train and is flagged by
+`secondary_heldout_family`. Trained without it, it gives an unseen-antigen-family
+test - the harder and more honest question - reported alongside the main split
+rather than instead of it.
+
+## Output
+
+`phase_c/docking_splits.csv` - complex, pdb_code, split_group, split,
+secondary_heldout_family.
