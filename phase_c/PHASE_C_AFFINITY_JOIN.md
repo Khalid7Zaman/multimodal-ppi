@@ -49,8 +49,13 @@ a mutant's affinity must never be attached to a wild-type structure.
 Per complex the wild-type measurements are reduced to their median:
 `phase_c/docking_affinity_labels.csv`, 393 rows, columns complex, pdb_code,
 docking_split, split_group, pKd_median, pKd_n, pKd_spread, best_match_quality,
-affinity_methods, exp_keys. pKd ranges 5.17 to 12.00, median 8.54. By split:
-346 train, 76 validation, 128 test.
+affinity_methods, exp_keys. pKd ranges 5.17 to 12.00, median 8.54. By split, counted per complex:
+**254 train, 54 validation, 85 test** (393 in all), behind them 550 wild-type
+measurements. Per complex the best match quality is close for 363, loose for 26,
+weak for 3 and differing chain count for 1.
+
+A caution on counting: 346 / 76 / 128 is the number of wild-type ROWS per split,
+which sums to 550, not the number of complexes. Count complexes, not rows.
 
 Of the 156 complexes with more than one measurement, the median and 90th-percentile
 disagreement are both 0.00 pKd; three exceed 1.0 and one reaches 2.24. A median of
