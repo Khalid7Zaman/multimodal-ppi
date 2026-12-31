@@ -122,7 +122,7 @@ representation alongside ESM-C, which is a separate question from teaching.
 - BALM-PPI, bioRxiv 2026.03.30.715237v1
 - CrossAffinity, bioRxiv 2026.02.22.707318v1
 - SIMBA, 2026.11.27.769658
-- MINT, Nature Communications 2025 (article number to be filled in from the paper); preprint bioRxiv 2025.03.09.642188v2
+- MINT, Nature Communications 2025, s41467-025-67971-3; preprint bioRxiv 2025.03.09.642188v2
 - ProBAN, Proteins 2024, doi 10.1002/prot.26700
 - PRODIGY, eLife 2015, PMC4523921
 - PRESTO, preprint
